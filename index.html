@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ParentHQ - Family Life Organizer</title>
+<style>
+  :root {
+    --bg: #f8f7f4;
+    --card: #ffffff;
+    --text: #1a1a1a;
+    --muted: #6b6b6b;
+    --border: #e8e6e1;
+    --accent: #2d5a27;
+    --accent-light: #e8f0e7;
+    --medical: #c44536;
+    --medical-bg: #fdf0ee;
+    --school: #2a6496;
+    --school-bg: #edf3f8;
+    --legal: #7c5e3c;
+    --legal-bg: #f6f1eb;
+    --home: #5a7247;
+    --home-bg: #f0f4ed;
+    --finance: #8b6914;
+    --finance-bg: #f9f4e6;
+    --sports: #1a7a8a;
+    --sports-bg: #e6f4f7;
+    --pets: #9a5b8a;
+    --pets-bg: #f5edf3;
+    --vaccinations: #d4782f;
+    --vaccinations-bg: #fdf2e9;
+    --radius: 12px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100dvh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 0 16px 100px;
+  }
+
+  header {
+    padding: 24px 0 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  header h1 {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+  }
+
+  header h1 span { color: var(--accent); }
+
+  .today-label {
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  /* Sections */
+  .section { margin-top: 24px; }
+  .section-title {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--muted);
+    margin-bottom: 10px;
+    padding-left: 2px;
+  }
+
+  /* Task Card */
+  .task-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-bottom: 8px;
+    box-shadow: var(--shadow);
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    transition: opacity 0.3s;
+    border-left: 3px solid transparent;
+  }
+
+  .task-card[data-category="medical"]      { border-left-color: var(--medical); }
+  .task-card[data-category="school"]       { border-left-color: var(--school); }
+  .task-card[data-category="legal"]        { border-left-color: var(--legal); }
+  .task-card[data-category="home"]         { border-left-color: var(--home); }
+  .task-card[data-category="finance"]      { border-left-color: var(--finance); }
+  .task-card[data-category="sports"]       { border-left-color: var(--sports); }
+  .task-card[data-category="pets"]         { border-left-color: var(--pets); }
+  .task-card[data-category="vaccinations"] { border-left-color: var(--vaccinations); }
+
+  .task-check {
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--border);
+    border-radius: 50%;
+    cursor: pointer;
+    flex-shrink: 0;
+    margin-top: 1px;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .task-check:hover { border-color: var(--accent); background: var(--accent-light); }
+
+  .task-check.done {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .task-check.done::after {
+    content: '';
+    width: 6px;
+    height: 10px;
+    border: solid white;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+    margin-top: -2px;
+  }
+
+  .task-body { flex: 1; min-width: 0; }
+
+  .task-title {
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.3;
+  }
+
+  .task-card.completed .task-title {
+    text-decoration: line-through;
+    color: var(--muted);
+  }
+
+  .task-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+    flex-wrap: wrap;
+  }
+
+  .badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 6px;
+    text-transform: capitalize;
+  }
+
+  .badge.medical      { background: var(--medical-bg);      color: var(--medical); }
+  .badge.school       { background: var(--school-bg);       color: var(--school); }
+  .badge.legal        { background: var(--legal-bg);        color: var(--legal); }
+  .badge.home         { background: var(--home-bg);         color: var(--home); }
+  .badge.finance      { background: var(--finance-bg);      color: var(--finance); }
+  .badge.sports       { background: var(--sports-bg);       color: var(--sports); }
+  .badge.pets         { background: var(--pets-bg);         color: var(--pets); }
+  .badge.vaccinations { background: var(--vaccinations-bg); color: var(--vaccinations); }
+
+  .child-name {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  .recur-icon {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .task-delete {
+    background: none;
+    border: none;
+    color: var(--border);
+    cursor: pointer;
+    font-size: 18px;
+    padding: 0 4px;
+    line-height: 1;
+    transition: color 0.2s;
+    flex-shrink: 0;
+  }
+
+  .task-delete:hover { color: var(--medical); }
+
+  /* Empty State */
+  .empty {
+    text-align: center;
+    padding: 32px 16px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .empty-icon { font-size: 28px; margin-bottom: 8px; }
+
+  /* FAB */
+  .fab {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    width: 56px;
+    height: 56px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 50%;
+    font-size: 28px;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(45,90,39,0.35);
+    transition: transform 0.2s, box-shadow 0.2s;
+    z-index: 100;
+  }
+
+  .fab:hover { transform: scale(1.08); box-shadow: 0 6px 16px rgba(45,90,39,0.45); }
+
+  @media (min-width: 600px) {
+    .fab { right: calc(50% - 300px + 24px); }
+  }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.35);
+    z-index: 200;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+  }
+
+  .modal-overlay.open { opacity: 1; pointer-events: auto; }
+
+  .modal {
+    background: var(--card);
+    border-radius: 20px 20px 0 0;
+    padding: 24px 20px 32px;
+    width: 100%;
+    max-width: 600px;
+    transform: translateY(100%);
+    transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  .modal-overlay.open .modal { transform: translateY(0); }
+
+  .modal h2 {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 20px;
+    text-align: center;
+  }
+
+  .form-group { margin-bottom: 16px; }
+
+  .form-group label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 6px;
+  }
+
+  .form-group textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    font-size: 14px;
+    font-family: inherit;
+    background: var(--bg);
+    color: var(--text);
+    transition: border-color 0.2s;
+    resize: vertical;
+    min-height: 60px;
+  }
+
+  .form-group textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  .form-group input,
+  .form-group select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    font-size: 15px;
+    font-family: inherit;
+    background: var(--bg);
+    color: var(--text);
+    transition: border-color 0.2s;
+  }
+
+  .form-group input:focus,
+  .form-group select:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .btn-add {
+    width: 100%;
+    padding: 14px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    margin-top: 4px;
+    transition: background 0.2s;
+  }
+
+  .btn-add:hover { background: #224a1d; }
+
+  /* Notes on card */
+  .task-notes {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 4px;
+    line-height: 1.4;
+    white-space: pre-line;
+  }
+
+  /* Overdue */
+  .task-card.overdue {
+    background: #fef2f2;
+    border-left-color: var(--medical) !important;
+  }
+  .overdue-section-title {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--medical);
+    margin-bottom: 10px;
+    padding-left: 2px;
+  }
+  .overdue-date { color: var(--medical); font-size: 11px; font-weight: 600; }
+  .due-date { color: var(--muted); font-size: 11px; }
+
+  /* Onboarding banner */
+  .onboarding {
+    background: var(--accent-light);
+    border: 1.5px solid var(--accent);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-top: 20px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .onboarding-text {
+    flex: 1;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text);
+  }
+  .onboarding-text strong { color: var(--accent); }
+  .onboarding-dismiss {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 18px;
+    line-height: 1;
+    padding: 0 2px;
+    flex-shrink: 0;
+  }
+  .onboarding-dismiss:hover { color: var(--text); }
+
+  /* Stats bar */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 20px;
+  }
+
+  .stat-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 14px;
+    text-align: center;
+    box-shadow: var(--shadow);
+  }
+
+  .stat-num {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .stat-label {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 500;
+    margin-top: 2px;
+  }
+
+  /* Filter chips */
+  .filters {
+    display: flex;
+    gap: 6px;
+    margin-top: 20px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .filters::-webkit-scrollbar { display: none; }
+
+  .chip {
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 500;
+    border: 1.5px solid var(--border);
+    background: var(--card);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s;
+    color: var(--muted);
+  }
+
+  .chip:hover { border-color: var(--accent); }
+  .chip.active { background: var(--accent); color: white; border-color: var(--accent); }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header>
+    <h1>Parent <span>HQ</span></h1>
+    <div class="today-label" id="todayLabel"></div>
+  </header>
+
+  <div id="onboarding"></div>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="filters" id="filters">
+    <button class="chip active" data-filter="all">All</button>
+    <button class="chip" data-filter="medical">Medical</button>
+    <button class="chip" data-filter="school">School</button>
+    <button class="chip" data-filter="legal">Legal</button>
+    <button class="chip" data-filter="home">Home</button>
+    <button class="chip" data-filter="finance">Finance</button>
+    <button class="chip" data-filter="sports">Sports</button>
+    <button class="chip" data-filter="pets">Pets</button>
+    <button class="chip" data-filter="vaccinations">Vaccinations</button>
+  </div>
+
+  <div class="section" id="overdueSection" style="display:none">
+    <div class="overdue-section-title">Overdue</div>
+    <div id="overdueList"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Today</div>
+    <div id="todayList"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Upcoming</div>
+    <div id="upcomingList"></div>
+  </div>
+
+  <div class="section" id="completedSection" style="display:none">
+    <div class="section-title">Completed</div>
+    <div id="completedList"></div>
+  </div>
+</div>
+
+<button class="fab" onclick="openModal()" aria-label="Add task">+</button>
+
+<div class="modal-overlay" id="modalOverlay" onclick="closeModalOutside(event)">
+  <div class="modal">
+    <h2>New Task</h2>
+    <form id="taskForm" onsubmit="addTask(event)">
+      <div class="form-group">
+        <label>What needs to be done?</label>
+        <input type="text" id="taskTitle" placeholder="e.g. Book dentist appointment" required autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label>Notes (optional)</label>
+        <textarea id="taskNotes" placeholder="e.g. Dr. Smith, (555) 123-4567, bring insurance card" rows="2"></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Due Date</label>
+          <input type="date" id="taskDate" required>
+        </div>
+        <div class="form-group">
+          <label>Category</label>
+          <select id="taskCategory">
+            <option value="medical">Medical</option>
+            <option value="school">School</option>
+            <option value="legal">Legal</option>
+            <option value="home">Home</option>
+            <option value="finance">Finance</option>
+            <option value="sports">Sports</option>
+            <option value="pets">Pets</option>
+            <option value="vaccinations">Vaccinations</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Child (optional)</label>
+          <input type="text" id="taskChild" placeholder="Name" autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label>Repeats</label>
+          <select id="taskRecur">
+            <option value="none">No repeat</option>
+            <option value="daily">Daily</option>
+            <option value="weekly">Weekly</option>
+            <option value="monthly">Monthly</option>
+            <option value="yearly">Yearly</option>
+          </select>
+        </div>
+      </div>
+      <button type="submit" class="btn-add">Add Task</button>
+    </form>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'parenthq_tasks';
+const ONBOARDING_KEY = 'parenthq_onboarded';
+let tasks = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+let activeFilter = 'all';
+
+// Onboarding
+function showOnboarding() {
+  const el = document.getElementById('onboarding');
+  if (localStorage.getItem(ONBOARDING_KEY)) { el.innerHTML = ''; return; }
+  el.innerHTML = `
+    <div class="onboarding">
+      <div class="onboarding-text">
+        <strong>Welcome to ParentHQ!</strong> Track every medical appointment, school event, pet visit, and family to-do in one place so nothing slips through the cracks.
+      </div>
+      <button class="onboarding-dismiss" onclick="dismissOnboarding()" aria-label="Dismiss">&times;</button>
+    </div>
+  `;
+}
+function dismissOnboarding() {
+  localStorage.setItem(ONBOARDING_KEY, '1');
+  document.getElementById('onboarding').innerHTML = '';
+}
+showOnboarding();
+
+// Date helpers
+const fmt = (d) => new Date(d + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+const todayStr = () => new Date().toISOString().split('T')[0];
+const dayLabel = () => new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+
+// Init
+document.getElementById('todayLabel').textContent = dayLabel();
+document.getElementById('taskDate').value = todayStr();
+
+// Filters
+document.getElementById('filters').addEventListener('click', (e) => {
+  if (!e.target.classList.contains('chip')) return;
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  e.target.classList.add('active');
+  activeFilter = e.target.dataset.filter;
+  render();
+});
+
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+}
+
+function openModal() {
+  document.getElementById('modalOverlay').classList.add('open');
+  setTimeout(() => document.getElementById('taskTitle').focus(), 300);
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  document.getElementById('taskForm').reset();
+  document.getElementById('taskDate').value = todayStr();
+}
+
+function closeModalOutside(e) {
+  if (e.target === e.currentTarget) closeModal();
+}
+
+function addTask(e) {
+  e.preventDefault();
+  const task = {
+    id: Date.now(),
+    title: document.getElementById('taskTitle').value.trim(),
+    date: document.getElementById('taskDate').value,
+    category: document.getElementById('taskCategory').value,
+    child: document.getElementById('taskChild').value.trim(),
+    notes: document.getElementById('taskNotes').value.trim(),
+    recur: document.getElementById('taskRecur').value,
+    done: false
+  };
+  tasks.push(task);
+  save();
+  closeModal();
+  render();
+}
+
+function toggleDone(id) {
+  const task = tasks.find(t => t.id === id);
+  if (!task) return;
+
+  task.done = !task.done;
+
+  // If completing a recurring task, create the next occurrence
+  if (task.done && task.recur !== 'none') {
+    const next = new Date(task.date + 'T00:00:00');
+    if (task.recur === 'daily') next.setDate(next.getDate() + 1);
+    else if (task.recur === 'weekly') next.setDate(next.getDate() + 7);
+    else if (task.recur === 'monthly') next.setMonth(next.getMonth() + 1);
+    else if (task.recur === 'yearly') next.setFullYear(next.getFullYear() + 1);
+
+    tasks.push({
+      id: Date.now(),
+      title: task.title,
+      date: next.toISOString().split('T')[0],
+      category: task.category,
+      child: task.child,
+      notes: task.notes || '',
+      recur: task.recur,
+      done: false
+    });
+  }
+
+  save();
+  render();
+}
+
+function deleteTask(id) {
+  tasks = tasks.filter(t => t.id !== id);
+  save();
+  render();
+}
+
+function esc(str) {
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+function renderCard(task) {
+  const today = todayStr();
+  const isOverdue = !task.done && task.date < today;
+  const cls = [
+    'task-card',
+    task.done ? 'completed' : '',
+    isOverdue ? 'overdue' : ''
+  ].filter(Boolean).join(' ');
+
+  const dateLabel = task.date === today ? 'Today'
+    : isOverdue ? `Overdue \u00b7 ${fmt(task.date)}`
+    : fmt(task.date);
+  const dateCls = isOverdue ? 'overdue-date' : 'due-date';
+
+  const recurLabel = task.recur !== 'none' ? `<span class="recur-icon">&#x21bb; ${task.recur}</span>` : '';
+  const childLabel = task.child ? `<span class="child-name">${esc(task.child)}</span>` : '';
+  const notesHtml = task.notes ? `<div class="task-notes">${esc(task.notes)}</div>` : '';
+
+  return `
+    <div class="${cls}" data-category="${task.category}">
+      <div class="task-check ${task.done ? 'done' : ''}" onclick="toggleDone(${task.id})"></div>
+      <div class="task-body">
+        <div class="task-title">${esc(task.title)}</div>
+        ${notesHtml}
+        <div class="task-meta">
+          <span class="badge ${task.category}">${task.category}</span>
+          ${childLabel}
+          <span class="${dateCls}">${dateLabel}</span>
+          ${recurLabel}
+        </div>
+      </div>
+      <button class="task-delete" onclick="deleteTask(${task.id})" aria-label="Delete">&times;</button>
+    </div>
+  `;
+}
+
+function render() {
+  const today = todayStr();
+  const filtered = tasks.filter(t => activeFilter === 'all' || t.category === activeFilter);
+
+  const overdue = filtered.filter(t => !t.done && t.date < today).sort((a, b) => a.date.localeCompare(b.date));
+  const todayTasks = filtered.filter(t => !t.done && t.date === today);
+  const upcoming = filtered.filter(t => !t.done && t.date > today).sort((a, b) => a.date.localeCompare(b.date));
+  const completed = filtered.filter(t => t.done).sort((a, b) => b.id - a.id).slice(0, 10);
+
+  document.getElementById('overdueList').innerHTML = overdue.map(renderCard).join('');
+  document.getElementById('todayList').innerHTML = todayTasks.length
+    ? todayTasks.map(renderCard).join('')
+    : '<div class="empty"><div class="empty-icon">&#10003;</div>Nothing due today</div>';
+  document.getElementById('upcomingList').innerHTML = upcoming.length
+    ? upcoming.map(renderCard).join('')
+    : '<div class="empty">No upcoming tasks</div>';
+  document.getElementById('completedList').innerHTML = completed.map(renderCard).join('');
+
+  document.getElementById('overdueSection').style.display = overdue.length ? '' : 'none';
+  document.getElementById('completedSection').style.display = completed.length ? '' : 'none';
+
+  // Stats
+  const allActive = tasks.filter(t => !t.done);
+  document.getElementById('stats').innerHTML = `
+    <div class="stat-card">
+      <div class="stat-num">${allActive.filter(t => t.date === today).length}</div>
+      <div class="stat-label">Today</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" style="${allActive.filter(t => t.date < today).length ? 'color:var(--medical)' : ''}">${allActive.filter(t => t.date < today).length}</div>
+      <div class="stat-label">Overdue</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">${allActive.length}</div>
+      <div class="stat-label">Total</div>
+    </div>
+  `;
+}
+
+// Keyboard shortcut
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeModal();
+});
+
+render();
+</script>
+</body>
+</html>
